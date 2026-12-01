@@ -58,6 +58,8 @@ Bu paket sorunu uçtan uca çözüyor:
 | Huawei MateBook D16 2024 (MCLF-XX / M1010) | `GXFP5130:00` | `GF_GCC_EC_20067` | ✅ Doğrulandı |
 | Huawei MateBook MCLG-XX / M1010 | `GXFP5130:00` | `GF_GCC_EC_20055` | ✅ Doğrulandı (topluluk raporu) |
 | Huawei MateBook D (MDG-XX / M1010) | `GXFP5130:00` | `GF_GCC_EC_20055` | ✅ Doğrulandı (topluluk raporu) |
+| Huawei MateBook D14 (MDF-XX / M1010) | `GXFP5130:00` | `GF_GCC_EC_20055` | ✅ Doğrulandı (topluluk raporu) |
+| Huawei MateBook 13 2023 (KLVG-XX) | `GXFP5130:00` | `GF_GCC_EC_20067` | ✅ Doğrulandı (topluluk raporu) |
 | Huawei MateBook 14 2022 (KLVF-XX / M1010) | `GXFP5130:00` | `GF_GCC_EC_20040` | ⚠️ Kısmi (topluluk raporu) — aşağıdaki nota bakın |
 | GXFP5130:00 bulunan diğer MateBook modelleri | `GXFP5130:00` | bilinmiyor | ❓ Test edilmedi — lütfen bildirin |
 
@@ -270,6 +272,11 @@ açın — iki dakika sürer ve aynı donanıma sahip herkese yardımcı olur.
   ([#7](https://github.com/Metrohan/gxfp5130-linux/issues/7))
 - [**choirib**](https://github.com/choirib): MateBook D MDG-XX uyumluluk raporu
   ([#15](https://github.com/Metrohan/gxfp5130-linux/issues/15))
+- [**tutan0558**](https://github.com/tutan0558): Deepin 25'te MateBook D MDG-XX raporu ve yeniden başlatma testi
+  ([#26](https://github.com/Metrohan/gxfp5130-linux/issues/26)), `doctor.sh` başlık yolu düzeltmesi
+  ([#31](https://github.com/Metrohan/gxfp5130-linux/pull/31))
+- [**Playershut**](https://github.com/Playershut): MateBook D14 MDF-XX uyumluluk raporu
+  ([#34](https://github.com/Metrohan/gxfp5130-linux/issues/34))
 
 ## Lisans
 
