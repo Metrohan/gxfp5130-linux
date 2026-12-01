@@ -62,6 +62,8 @@ This package fixes that end-to-end:
 | Huawei MateBook D16 2024 (MCLF-XX / M1010) | `GXFP5130:00` | `GF_GCC_EC_20067` | ✅ Verified                  |
 | Huawei MateBook MCLG-XX / M1010            | `GXFP5130:00` | `GF_GCC_EC_20055` | ✅ Verified (community report) |
 | Huawei MateBook D (MDG-XX / M1010)         | `GXFP5130:00` | `GF_GCC_EC_20055` | ✅ Verified (community report) |
+| Huawei MateBook D14 (MDF-XX / M1010)       | `GXFP5130:00` | `GF_GCC_EC_20055` | ✅ Verified (community report) |
+| Huawei MateBook 13 2023 (KLVG-XX)          | `GXFP5130:00` | `GF_GCC_EC_20067` | ✅ Verified (community report) |
 | Huawei MateBook 14 2022 (KLVF-XX / M1010)  | `GXFP5130:00` | `GF_GCC_EC_20040` | ⚠️ Partial (community report) — see note below |
 | Other MateBook models with`GXFP5130:00`  | `GXFP5130:00` | unknown             | ❓ Untested — please report |
 
@@ -269,6 +271,11 @@ If the driver works on a MateBook model not listed above, please open a
   ([#7](https://github.com/Metrohan/gxfp5130-linux/issues/7))
 - [**choirib**](https://github.com/choirib): MateBook D MDG-XX compatibility report
   ([#15](https://github.com/Metrohan/gxfp5130-linux/issues/15))
+- [**tutan0558**](https://github.com/tutan0558): MateBook D MDG-XX report on Deepin 25 with a reboot test
+  ([#26](https://github.com/Metrohan/gxfp5130-linux/issues/26)), `doctor.sh` header path fix
+  ([#31](https://github.com/Metrohan/gxfp5130-linux/pull/31))
+- [**Playershut**](https://github.com/Playershut): MateBook D14 MDF-XX compatibility report
+  ([#34](https://github.com/Metrohan/gxfp5130-linux/issues/34))
 
 ## Upstream provenance
 
