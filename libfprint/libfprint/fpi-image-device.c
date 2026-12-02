@@ -233,6 +233,61 @@ fp_image_device_maybe_complete_action (FpImageDevice *self, GError *error)
     }
 }
 
+/* Template update: a scan is added only if this many enrolled samples match
+ * it, and at most SIGFM_ADAPT_MAX_SAMPLES added samples are kept. Genuine
+ * scans from another day that matched at all had only 1-3 supporting samples
+ * (out of 16), so requiring more keeps only same-day scans and the template
+ * never follows the finger. Wrong-finger scans had none (30/30). */
+#define SIGFM_ADAPT_MIN_SUPPORT  1
+#define SIGFM_ADAPT_MAX_SAMPLES  8
+
+/* After a SIGFM match, add the scan to @template and write it back.
+ * fprintd only saves prints at enroll time, so this replaces the file in its
+ * store directly. ponytail: hardcodes fprintd's file-storage layout
+ * (/var/lib/fprint/<user>/<driver>/<device-id>/<finger>); move the save into
+ * fprintd if it ever gains a template-update call. No lock: fprintd runs
+ * device actions one at a time on its main loop, so there is no concurrent
+ * writer. */
+static void
+fpi_image_device_sigfm_adapt (FpImageDevice *self, FpPrint *template, FpPrint *print)
+{
+  FpImageDevicePrivate *priv = fp_image_device_get_instance_private (self);
+  g_autoptr(FpPrint) updated = NULL;
+  g_autoptr(GError) error = NULL;
+  g_autofree guchar *data = NULL;
+  g_autofree gchar *finger = NULL;
+  const gchar *parts[5];
+  gsize len;
+
+  if (!fp_print_get_username (template) || !fp_print_get_driver (template) ||
+      !fp_print_get_device_id (template))
+    return;
+
+  updated = fpi_print_sigfm_adapt (template, print, priv->bz3_threshold,
+                                   SIGFM_ADAPT_MIN_SUPPORT, SIGFM_ADAPT_MAX_SAMPLES);
+  if (!updated)
+    return;
+
+  finger = g_strdup_printf ("%d", fp_print_get_finger (template));
+  parts[0] = fp_print_get_username (template);
+  parts[1] = fp_print_get_driver (template);
+  parts[2] = fp_print_get_device_id (template);
+  parts[3] = finger;
+  parts[4] = NULL;
+
+  /* Only updates prints fprintd already stores; never creates new ones. */
+  if (!fp_print_serialize (updated, &data, &len, &error) ||
+      !fpi_print_replace_stored ("/var/lib/fprint", parts, data, len, &error))
+    {
+      if (g_error_matches (error, G_IO_ERROR, G_IO_ERROR_NOT_FOUND))
+        fp_dbg ("sigfm adapt: stored print not found, not saving: %s", error->message);
+      else
+        g_warning ("sigfm adapt: could not save print: %s", error->message);
+    }
+  else
+    fp_dbg ("sigfm adapt: saved %s/%s/%s/%s", parts[0], parts[1], parts[2], parts[3]);
+}
+
 static void
 fpi_image_device_minutiae_detected (GObject *source_object, GAsyncResult *res, gpointer user_data)
 {
@@ -337,6 +392,9 @@ fpi_image_device_minutiae_detected (GObject *source_object, GAsyncResult *res, g
           result = FPI_MATCH_ERROR;
         }
 
+      if (result == FPI_MATCH_SUCCESS && priv->algorithm == FPI_PRINT_SIGFM)
+        fpi_image_device_sigfm_adapt (self, template, print);
+
       if (!error || error->domain == FP_DEVICE_RETRY)
         fpi_device_verify_report (device, result, g_steal_pointer (&print), g_steal_pointer (&error));
 
@@ -367,6 +425,9 @@ fpi_image_device_minutiae_detected (GObject *source_object, GAsyncResult *res, g
               break;
             }
         }
+
+      if (result && priv->algorithm == FPI_PRINT_SIGFM)
+        fpi_image_device_sigfm_adapt (self, result, print);
 
       if (!error || error->domain == FP_DEVICE_RETRY)
         fpi_device_identify_report (device, result, g_steal_pointer (&print), g_steal_pointer (&error));

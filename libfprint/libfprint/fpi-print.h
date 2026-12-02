@@ -52,6 +52,18 @@ FpiMatchResult fpi_print_bz3_match (FpPrint *temp,
 FpiMatchResult fpi_print_sigfm_match (FpPrint * template, FpPrint * print,
                                     gint bz3_threshold, GError * *error);
 
+FpPrint *fpi_print_sigfm_adapt (FpPrint *template,
+                                FpPrint *print,
+                                gint     threshold,
+                                guint    min_support,
+                                guint    max_adapted);
+
+gboolean fpi_print_replace_stored (const gchar        *base_dir,
+                                   const gchar *const *parts,
+                                   const guchar       *data,
+                                   gsize               len,
+                                   GError            **error);
+
 /* Helpers to encode metadata into user ID strings. */
 gchar * fpi_print_generate_user_id (FpPrint * print);
 gboolean fpi_print_fill_from_user_id (FpPrint    *print,
