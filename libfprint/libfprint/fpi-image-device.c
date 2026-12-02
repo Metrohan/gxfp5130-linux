@@ -242,10 +242,12 @@ fp_image_device_maybe_complete_action (FpImageDevice *self, GError *error)
 #define SIGFM_ADAPT_MAX_SAMPLES  8
 
 /* After a SIGFM match, add the scan to @template and write it back.
- * fprintd only saves prints at enroll time, so this writes to its store
- * directly. ponytail: hardcodes fprintd's file-storage layout
+ * fprintd only saves prints at enroll time, so this replaces the file in its
+ * store directly. ponytail: hardcodes fprintd's file-storage layout
  * (/var/lib/fprint/<user>/<driver>/<device-id>/<finger>); move the save into
- * fprintd if it ever gains a template-update call. */
+ * fprintd if it ever gains a template-update call. No lock: fprintd runs
+ * device actions one at a time on its main loop, so there is no concurrent
+ * writer. */
 static void
 fpi_image_device_sigfm_adapt (FpImageDevice *self, FpPrint *template, FpPrint *print)
 {
@@ -254,7 +256,7 @@ fpi_image_device_sigfm_adapt (FpImageDevice *self, FpPrint *template, FpPrint *p
   g_autoptr(GError) error = NULL;
   g_autofree guchar *data = NULL;
   g_autofree gchar *finger = NULL;
-  g_autofree gchar *path = NULL;
+  const gchar *parts[5];
   gsize len;
 
   if (!fp_print_get_username (template) || !fp_print_get_driver (template) ||
@@ -267,24 +269,23 @@ fpi_image_device_sigfm_adapt (FpImageDevice *self, FpPrint *template, FpPrint *p
     return;
 
   finger = g_strdup_printf ("%d", fp_print_get_finger (template));
-  path = g_build_filename ("/var/lib/fprint",
-                           fp_print_get_username (template),
-                           fp_print_get_driver (template),
-                           fp_print_get_device_id (template),
-                           finger, NULL);
+  parts[0] = fp_print_get_username (template);
+  parts[1] = fp_print_get_driver (template);
+  parts[2] = fp_print_get_device_id (template);
+  parts[3] = finger;
+  parts[4] = NULL;
 
-  /* Only update prints fprintd already stores; never create new ones. */
-  if (!g_file_test (path, G_FILE_TEST_IS_REGULAR))
-    {
-      fp_dbg ("sigfm adapt: %s not found, not saving", path);
-      return;
-    }
-
+  /* Only updates prints fprintd already stores; never creates new ones. */
   if (!fp_print_serialize (updated, &data, &len, &error) ||
-      !g_file_set_contents (path, (gchar *) data, len, &error))
-    g_warning ("sigfm adapt: could not save %s: %s", path, error->message);
+      !fpi_print_replace_stored ("/var/lib/fprint", parts, data, len, &error))
+    {
+      if (g_error_matches (error, G_IO_ERROR, G_IO_ERROR_NOT_FOUND))
+        fp_dbg ("sigfm adapt: stored print not found, not saving: %s", error->message);
+      else
+        g_warning ("sigfm adapt: could not save print: %s", error->message);
+    }
   else
-    fp_dbg ("sigfm adapt: saved %s", path);
+    fp_dbg ("sigfm adapt: saved %s/%s/%s/%s", parts[0], parts[1], parts[2], parts[3]);
 }
 
 static void

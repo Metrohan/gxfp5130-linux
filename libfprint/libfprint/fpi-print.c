@@ -18,6 +18,13 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
+#include <errno.h>
+#include <fcntl.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <sys/xattr.h>
+#include <unistd.h>
+
 #include "fpi-print.h"
 #include "sigfm/sigfm.hpp"
 #define FP_COMPONENT "print"
@@ -376,6 +383,198 @@ fpi_print_sigfm_adapt (FpPrint *template, FpPrint *print, gint threshold,
   fp_dbg ("sigfm adapt: %u/%u enrolled samples match, %u added samples",
           support, enrolled, copy->sigfm_adapted);
   return copy;
+}
+
+static void
+close_fd (int *fd)
+{
+  if (*fd >= 0)
+    close (*fd);
+}
+
+#define AUTOFD __attribute__((cleanup (close_fd))) int
+
+static gboolean
+errno_error (GError **error, const gchar *what, const gchar *name)
+{
+  int err = errno;
+
+  g_set_error (error, G_IO_ERROR, g_io_error_from_errno (err),
+               "%s %s: %s", what, name, g_strerror (err));
+  return FALSE;
+}
+
+/* Copy all extended attributes (SELinux label, POSIX ACLs, ...) of @from to
+ * @to. A filesystem without xattr support has nothing to copy. An xattr that
+ * changes between the size query and the read fails the copy (and the save). */
+static gboolean
+copy_xattrs (int from, int to, GError **error)
+{
+  g_autofree gchar *names = NULL;
+  ssize_t size = flistxattr (from, NULL, 0);
+
+  if (size == 0 || (size < 0 && errno == ENOTSUP))
+    return TRUE;
+  if (size > 0)
+    {
+      names = g_malloc (size);
+      size = flistxattr (from, names, size);
+    }
+  if (size < 0)
+    return errno_error (error, "listing xattrs of", "stored print");
+
+  for (const gchar *n = names; n < names + size; n += strlen (n) + 1)
+    {
+      g_autofree guchar *value = NULL;
+      g_autofree guchar *cur = NULL;
+      ssize_t want = fgetxattr (from, n, NULL, 0);
+      ssize_t vlen = -1;
+
+      if (want >= 0)
+        {
+          value = g_malloc (want + 1);
+          cur = g_malloc (want + 1);
+          vlen = fgetxattr (from, n, value, want + 1);
+        }
+      if (vlen < 0)
+        return errno_error (error, "reading xattr", n);
+
+      /* The new file normally gets the same SELinux label from its
+       * directory. Setting it anyway needs relabel permission, which
+       * fprintd's policy does not grant, so skip values that already match. */
+      if (fgetxattr (to, n, cur, want + 1) == vlen && memcmp (cur, value, vlen) == 0)
+        continue;
+      if (fsetxattr (to, n, value, vlen, 0) < 0)
+        return errno_error (error, "copying xattr", n);
+    }
+
+  return TRUE;
+}
+
+/**
+ * fpi_print_replace_stored:
+ * @base_dir: Root of the print store, e.g. "/var/lib/fprint"
+ * @parts: (array zero-terminated=1): Path components below @base_dir; the
+ *   last one is the file name, the others are directories
+ * @data: New file contents
+ * @len: Length of @data
+ * @error: Return location for an error
+ *
+ * Replaces an already stored print file, for a caller that may be running
+ * as root in a directory other users can write to. Every component must be
+ * a plain name (no "/", ".", ".." or empty), and symlinks are refused at
+ * every level: the path is walked by descriptor with O_NOFOLLOW. The file
+ * is never created; if it is missing, a %G_IO_ERROR_NOT_FOUND error is set.
+ * The new contents go to a temporary file next to it, which gets the old
+ * file's owner, mode and xattrs and then is renamed over it, so a failure
+ * leaves the old file intact.
+ *
+ * Returns: %TRUE on success
+ */
+gboolean
+fpi_print_replace_stored (const gchar        *base_dir,
+                          const gchar *const *parts,
+                          const guchar       *data,
+                          gsize               len,
+                          GError            **error)
+{
+  AUTOFD dir = -1;
+  AUTOFD old = -1;
+  AUTOFD tmp = -1;
+  g_autofree gchar *tmp_name = NULL;
+  struct stat st, tst;
+  const gchar *name;
+  guint n;
+
+  g_return_val_if_fail (base_dir != NULL && parts != NULL && parts[0] != NULL, FALSE);
+
+  for (n = 0; parts[n]; n++)
+    if (!parts[n][0] || strchr (parts[n], '/') ||
+        !g_strcmp0 (parts[n], ".") || !g_strcmp0 (parts[n], ".."))
+      {
+        g_set_error (error, G_IO_ERROR, G_IO_ERROR_INVALID_FILENAME,
+                     "invalid path component \"%s\"", parts[n]);
+        return FALSE;
+      }
+  name = parts[n - 1];
+
+  dir = open (base_dir, O_PATH | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+  if (dir < 0)
+    return errno_error (error, "opening", base_dir);
+
+  for (guint i = 0; i + 1 < n; i++)
+    {
+      int next = openat (dir, parts[i], O_PATH | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+
+      if (next < 0)
+        return errno_error (error, "opening", parts[i]);
+      close (dir);
+      dir = next;
+    }
+
+  /* O_NONBLOCK so that a FIFO planted here cannot hang us */
+  old = openat (dir, name, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);
+  if (old < 0)
+    return errno_error (error, "opening", name);
+  if (fstat (old, &st) < 0)
+    return errno_error (error, "stat", name);
+  if (!S_ISREG (st.st_mode))
+    {
+      g_set_error (error, G_IO_ERROR, G_IO_ERROR_NOT_REGULAR_FILE,
+                   "%s is not a regular file", name);
+      return FALSE;
+    }
+
+  for (int tries = 0; tmp < 0 && tries < 8; tries++)
+    {
+      g_free (tmp_name);
+      tmp_name = g_strdup_printf (".%s.%08x", name, g_random_int ());
+      tmp = openat (dir, tmp_name,
+                    O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0600);
+      if (tmp < 0 && errno != EEXIST)
+        return errno_error (error, "creating", tmp_name);
+    }
+  if (tmp < 0)
+    return errno_error (error, "creating", tmp_name);
+
+  for (gsize done = 0; done < len;)
+    {
+      ssize_t w = write (tmp, data + done, len - done);
+
+      if (w < 0 && errno == EINTR)
+        continue;
+      if (w < 0)
+        {
+          errno_error (error, "writing", tmp_name);
+          goto fail;
+        }
+      done += w;
+    }
+
+  if (fstat (tmp, &tst) < 0 ||
+      ((tst.st_uid != st.st_uid || tst.st_gid != st.st_gid) &&
+       fchown (tmp, st.st_uid, st.st_gid) < 0))
+    {
+      errno_error (error, "setting owner of", tmp_name);
+      goto fail;
+    }
+
+  /* xattrs before the mode: setting an ACL rewrites the mode bits */
+  if (!copy_xattrs (old, tmp, error))
+    goto fail;
+
+  if (fchmod (tmp, st.st_mode & 07777) < 0 || fsync (tmp) < 0 ||
+      renameat (dir, tmp_name, dir, name) < 0)
+    {
+      errno_error (error, "replacing", name);
+      goto fail;
+    }
+
+  return TRUE;
+
+fail:
+  unlinkat (dir, tmp_name, 0);
+  return FALSE;
 }
 
 /**

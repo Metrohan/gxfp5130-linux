@@ -58,6 +58,12 @@ FpPrint *fpi_print_sigfm_adapt (FpPrint *template,
                                 guint    min_support,
                                 guint    max_adapted);
 
+gboolean fpi_print_replace_stored (const gchar        *base_dir,
+                                   const gchar *const *parts,
+                                   const guchar       *data,
+                                   gsize               len,
+                                   GError            **error);
+
 /* Helpers to encode metadata into user ID strings. */
 gchar * fpi_print_generate_user_id (FpPrint * print);
 gboolean fpi_print_fill_from_user_id (FpPrint    *print,

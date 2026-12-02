@@ -7,6 +7,11 @@
  * version 2.1 of the License, or (at your option) any later version.
  */
 
+#include <errno.h>
+#include <sys/stat.h>
+#include <sys/xattr.h>
+#include <unistd.h>
+
 #include <libfprint/fprint.h>
 
 #include "fpi-print.h"
@@ -211,6 +216,200 @@ test_enroll_inserts_before_added (void)
   g_assert_true (sample_is (template, 3, 3));
 }
 
+/* fpi_print_replace_stored: a temp store laid out as
+ * <base>/user/driver/dev/<finger>, with finger = "1" holding "old". */
+typedef struct
+{
+  gchar *base;
+  gchar *file;
+} Store;
+
+static void
+store_setup (Store *st)
+{
+  g_autofree gchar *dir = NULL;
+
+  st->base = g_dir_make_tmp ("fpi-print-XXXXXX", NULL);
+  g_assert_nonnull (st->base);
+  dir = g_build_filename (st->base, "user", "driver", "dev", NULL);
+  g_assert_cmpint (g_mkdir_with_parents (dir, 0700), ==, 0);
+  st->file = g_build_filename (dir, "1", NULL);
+  g_assert_true (g_file_set_contents (st->file, "old", -1, NULL));
+}
+
+static void
+store_teardown (Store *st)
+{
+  g_autofree gchar *cmd = g_strdup_printf ("rm -rf '%s'", st->base);
+
+  g_assert_cmpint (system (cmd), ==, 0);
+  g_free (st->base);
+  g_free (st->file);
+}
+
+static gboolean
+store_replace (Store *st, const gchar *const *parts, GError **error)
+{
+  return fpi_print_replace_stored (st->base, parts, (const guchar *) "new", 3, error);
+}
+
+/* Directory entries of the finger directory, without the "1" file itself. */
+static guint
+leftovers (Store *st)
+{
+  g_autofree gchar *dir = g_path_get_dirname (st->file);
+  g_autoptr(GDir) d = g_dir_open (dir, 0, NULL);
+  const gchar *name;
+  guint n = 0;
+
+  while ((name = g_dir_read_name (d)))
+    if (g_strcmp0 (name, "1") != 0 && g_strcmp0 (name, "link") != 0)
+      n++;
+  return n;
+}
+
+static gchar *
+contents (const gchar *path)
+{
+  gchar *c = NULL;
+
+  g_assert_true (g_file_get_contents (path, &c, NULL, NULL));
+  return c;
+}
+
+static void
+test_replace_keeps_mode (void)
+{
+  const gchar *parts[] = { "user", "driver", "dev", "1", NULL };
+  g_autoptr(GError) error = NULL;
+  g_autofree gchar *c = NULL;
+  Store st;
+  struct stat sb;
+
+  store_setup (&st);
+  g_assert_cmpint (chmod (st.file, 0640), ==, 0);
+
+  g_assert_true (store_replace (&st, parts, &error));
+  g_assert_no_error (error);
+  c = contents (st.file);
+  g_assert_cmpstr (c, ==, "new");
+  g_assert_cmpint (stat (st.file, &sb), ==, 0);
+  g_assert_cmpuint (sb.st_mode & 07777, ==, 0640);
+  g_assert_cmpuint (leftovers (&st), ==, 0);
+  store_teardown (&st);
+}
+
+static void
+test_replace_missing_not_created (void)
+{
+  const gchar *parts[] = { "user", "driver", "dev", "2", NULL };
+  g_autoptr(GError) error = NULL;
+  g_autofree gchar *missing = NULL;
+  Store st;
+
+  store_setup (&st);
+  missing = g_build_filename (st.base, "user", "driver", "dev", "2", NULL);
+
+  g_assert_false (store_replace (&st, parts, &error));
+  g_assert_error (error, G_IO_ERROR, G_IO_ERROR_NOT_FOUND);
+  g_assert_false (g_file_test (missing, G_FILE_TEST_EXISTS));
+  g_assert_cmpuint (leftovers (&st), ==, 0);
+  store_teardown (&st);
+}
+
+static void
+test_replace_refuses_final_symlink (void)
+{
+  const gchar *parts[] = { "user", "driver", "dev", "link", NULL };
+  g_autoptr(GError) error = NULL;
+  g_autofree gchar *link = NULL;
+  g_autofree gchar *c = NULL;
+  Store st;
+
+  store_setup (&st);
+  link = g_build_filename (st.base, "user", "driver", "dev", "link", NULL);
+  g_assert_cmpint (symlink ("1", link), ==, 0);
+
+  g_assert_false (store_replace (&st, parts, &error));
+  g_assert_nonnull (error);
+  c = contents (st.file);
+  g_assert_cmpstr (c, ==, "old");
+  g_assert_cmpuint (leftovers (&st), ==, 0);
+  store_teardown (&st);
+}
+
+static void
+test_replace_refuses_parent_symlink (void)
+{
+  const gchar *parts[] = { "user", "driver", "alias", "1", NULL };
+  g_autoptr(GError) error = NULL;
+  g_autofree gchar *link = NULL;
+  g_autofree gchar *c = NULL;
+  Store st;
+
+  store_setup (&st);
+  link = g_build_filename (st.base, "user", "driver", "alias", NULL);
+  g_assert_cmpint (symlink ("dev", link), ==, 0);
+
+  g_assert_false (store_replace (&st, parts, &error));
+  g_assert_nonnull (error);
+  c = contents (st.file);
+  g_assert_cmpstr (c, ==, "old");
+  g_assert_cmpuint (leftovers (&st), ==, 0);
+  store_teardown (&st);
+}
+
+static void
+test_replace_refuses_bad_parts (void)
+{
+  const gchar *bad[] = { "", "..", "a/b", "." };
+  Store st;
+
+  store_setup (&st);
+  for (guint i = 0; i < G_N_ELEMENTS (bad); i++)
+    for (guint pos = 0; pos < 4; pos++)
+      {
+        const gchar *parts[] = { "user", "driver", "dev", "1", NULL };
+        g_autoptr(GError) error = NULL;
+        g_autofree gchar *c = NULL;
+
+        parts[pos] = bad[i];
+        g_assert_false (store_replace (&st, parts, &error));
+        g_assert_error (error, G_IO_ERROR, G_IO_ERROR_INVALID_FILENAME);
+        c = contents (st.file);
+        g_assert_cmpstr (c, ==, "old");
+      }
+  g_assert_cmpuint (leftovers (&st), ==, 0);
+  store_teardown (&st);
+}
+
+static void
+test_replace_keeps_xattr (void)
+{
+  const gchar *parts[] = { "user", "driver", "dev", "1", NULL };
+  g_autoptr(GError) error = NULL;
+  g_autofree gchar *c = NULL;
+  gchar value[8] = { 0 };
+  Store st;
+
+  store_setup (&st);
+  if (setxattr (st.file, "user.fpi-test", "label", 5, 0) < 0)
+    {
+      g_test_skip ("filesystem has no user xattrs");
+      store_teardown (&st);
+      return;
+    }
+
+  g_assert_true (store_replace (&st, parts, &error));
+  g_assert_no_error (error);
+  c = contents (st.file);
+  g_assert_cmpstr (c, ==, "new");
+  g_assert_cmpint (getxattr (st.file, "user.fpi-test", value, sizeof value), ==, 5);
+  g_assert_cmpmem (value, 5, "label", 5);
+  g_assert_cmpuint (leftovers (&st), ==, 0);
+  store_teardown (&st);
+}
+
 int
 main (int argc, char *argv[])
 {
@@ -224,6 +423,13 @@ main (int argc, char *argv[])
   g_test_add_func ("/print/sigfm-adapt/cap-holds-for-overfull-print", test_cap_holds_for_overfull_print);
   g_test_add_func ("/print/sigfm-adapt/serialize-keeps-added-count", test_serialize_keeps_added_count);
   g_test_add_func ("/print/sigfm-adapt/enroll-inserts-before-added", test_enroll_inserts_before_added);
+
+  g_test_add_func ("/print/replace-stored/keeps-mode", test_replace_keeps_mode);
+  g_test_add_func ("/print/replace-stored/missing-not-created", test_replace_missing_not_created);
+  g_test_add_func ("/print/replace-stored/refuses-final-symlink", test_replace_refuses_final_symlink);
+  g_test_add_func ("/print/replace-stored/refuses-parent-symlink", test_replace_refuses_parent_symlink);
+  g_test_add_func ("/print/replace-stored/refuses-bad-parts", test_replace_refuses_bad_parts);
+  g_test_add_func ("/print/replace-stored/keeps-xattr", test_replace_keeps_xattr);
 
   return g_test_run ();
 }
