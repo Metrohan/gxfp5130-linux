@@ -258,7 +258,9 @@ açın — iki dakika sürer ve aynı donanıma sahip herkese yardımcı olur.
   ([#3](https://github.com/Metrohan/gxfp5130-linux/pull/3)), günler arası SIGFM eşleşmesi
   (oran 0.85 + CLAHE, [#11](https://github.com/Metrohan/gxfp5130-linux/pull/11)) ve
   testleri ([#13](https://github.com/Metrohan/gxfp5130-linux/pull/13)), ayrıca print
-  serileştirme sızıntısı düzeltmesi ([#12](https://github.com/Metrohan/gxfp5130-linux/pull/12))
+  serileştirme sızıntısı düzeltmesi ([#12](https://github.com/Metrohan/gxfp5130-linux/pull/12)),
+  eşleşmeden sonra SIGFM şablon güncellemesi ve sertleştirilmiş kayıt yolu
+  ([#10](https://github.com/Metrohan/gxfp5130-linux/pull/10))
 - [**TarekELz**](https://github.com/TarekELz): Fedora/SELinux raporu ve testi
   ([#8](https://github.com/Metrohan/gxfp5130-linux/issues/8)), `gxfp_local.te` politika
   modülü ([#9](https://github.com/Metrohan/gxfp5130-linux/pull/9))
