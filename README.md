@@ -257,7 +257,9 @@ If the driver works on a MateBook model not listed above, please open a
   ([#3](https://github.com/Metrohan/gxfp5130-linux/pull/3)), day-to-day SIGFM matching
   (ratio 0.85 + CLAHE, [#11](https://github.com/Metrohan/gxfp5130-linux/pull/11)) with its
   tests ([#13](https://github.com/Metrohan/gxfp5130-linux/pull/13)), and a print
-  serialization leak fix ([#12](https://github.com/Metrohan/gxfp5130-linux/pull/12))
+  serialization leak fix ([#12](https://github.com/Metrohan/gxfp5130-linux/pull/12)), and
+  SIGFM template update after matches with a hardened save path
+  ([#10](https://github.com/Metrohan/gxfp5130-linux/pull/10))
 - [**TarekELz**](https://github.com/TarekELz): Fedora/SELinux report and testing
   ([#8](https://github.com/Metrohan/gxfp5130-linux/issues/8)), `gxfp_local.te` policy
   module ([#9](https://github.com/Metrohan/gxfp5130-linux/pull/9))
