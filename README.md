@@ -2,8 +2,6 @@
 >
 > This project is actively maintained. Current priorities and planned work are documented below or in GitHub Issues.
 
-readm
-
 # Goodix GXFP5130 Linux Fingerprint Driver
 
 English | **[Türkçe](README.tr.md)**
@@ -17,6 +15,32 @@ and PAM setup, all in one place.
 > Works on Huawei MateBook D16 2024 (MCLF-XX). If it works on your machine,
 > please [open a compatibility report](https://github.com/Metrohan/gxfp5130-linux/issues/new?template=compatibility_report.yml).
 
+## Supported hardware
+
+| Laptop                                     | ACPI ID         | Firmware            | Status                       |
+| ------------------------------------------ | --------------- | ------------------- | ---------------------------- |
+| Huawei MateBook D16 2024 (MCLF-XX / M1010) | `GXFP5130:00` | `GF_GCC_EC_20067` | ✅ Verified                  |
+| Huawei MateBook MCLG-XX / M1010            | `GXFP5130:00` | `GF_GCC_EC_20055` | ✅ Verified (community report) |
+| Huawei MateBook D (MDG-XX / M1010)         | `GXFP5130:00` | `GF_GCC_EC_20055` | ✅ Verified (community report) |
+| Huawei MateBook D14 (MDF-XX / M1010)       | `GXFP5130:00` | `GF_GCC_EC_20055` | ✅ Verified (community report) |
+| Huawei MateBook 13 2023 (KLVG-XX)          | `GXFP5130:00` | `GF_GCC_EC_20067` | ✅ Verified (community report) |
+| Huawei MateBook 14 2022 (KLVF-XX / M1010)  | `GXFP5130:00` | `GF_GCC_EC_20040` | ⚠️ Partial (community report) — see note below |
+| Other MateBook models with`GXFP5130:00`  | `GXFP5130:00` | unknown             | ❓ Untested — please report |
+
+On the MateBook 14 2022 (FW `GF_GCC_EC_20040`), one reporter found verify to be
+placement-sensitive: centered full-pad presses match, but partial edge/tip
+captures don't. Enrollment also took more passes than usual (~17). Likely
+related to the sensor's small capture area; re-enroll using full-pad centered
+presses if you see this.
+
+Check whether your sensor is present: `find /sys/bus/acpi/devices -name 'GXFP5130*'`
+
+**Reported working installations:** MateBook D16 2024 on Arch Linux with
+`7.2.9-arch1-1`, MateBook MCLG-XX on Arch Linux with `7.2.3-arch1-3`, and
+MateBook D (MDG-XX) on Omarchy with `7.2.5-3-omarchy`. See the sources and
+partial results in the kernel notes.
+
+[Reported distribution and kernel combinations](docs/kernel-compat.md) | [Arch prerequisites](#prerequisites) | [Fedora and SELinux](#fedora--selinux-enforcing) | [Report your model](https://github.com/Metrohan/gxfp5130-linux/issues/new?template=compatibility_report.yml)
 
 ![Terminal recording: fprintd-enroll (16 stages) and fprintd-verify returning verify-match](docs/demo.gif)
 
@@ -54,26 +78,6 @@ This package fixes that end-to-end:
 - **Userspace tools** — TLS-PSK provisioning, raw capture, diagnostics
 - **libfprint fork** — GXFP driver + SIGFM matching algorithm
 - **PAM integration** — `sudo` and the login screen accept a fingerprint
-
-## Supported hardware
-
-| Laptop                                     | ACPI ID         | Firmware            | Status                       |
-| ------------------------------------------ | --------------- | ------------------- | ---------------------------- |
-| Huawei MateBook D16 2024 (MCLF-XX / M1010) | `GXFP5130:00` | `GF_GCC_EC_20067` | ✅ Verified                  |
-| Huawei MateBook MCLG-XX / M1010            | `GXFP5130:00` | `GF_GCC_EC_20055` | ✅ Verified (community report) |
-| Huawei MateBook D (MDG-XX / M1010)         | `GXFP5130:00` | `GF_GCC_EC_20055` | ✅ Verified (community report) |
-| Huawei MateBook D14 (MDF-XX / M1010)       | `GXFP5130:00` | `GF_GCC_EC_20055` | ✅ Verified (community report) |
-| Huawei MateBook 13 2023 (KLVG-XX)          | `GXFP5130:00` | `GF_GCC_EC_20067` | ✅ Verified (community report) |
-| Huawei MateBook 14 2022 (KLVF-XX / M1010)  | `GXFP5130:00` | `GF_GCC_EC_20040` | ⚠️ Partial (community report) — see note below |
-| Other MateBook models with`GXFP5130:00`  | `GXFP5130:00` | unknown             | ❓ Untested — please report |
-
-On the MateBook 14 2022 (FW `GF_GCC_EC_20040`), one reporter found verify to be
-placement-sensitive: centered full-pad presses match, but partial edge/tip
-captures don't. Enrollment also took more passes than usual (~17). Likely
-related to the sensor's small capture area; re-enroll using full-pad centered
-presses if you see this.
-
-Check whether your sensor is present: `find /sys/bus/acpi/devices -name 'GXFP5130*'`
 
 ## Prerequisites
 

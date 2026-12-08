@@ -10,6 +10,36 @@ entegrasyonu ve PAM kurulumu bir arada.
 > Farklı bir modelde çalıştırdıysanız lütfen
 > [uyumluluk raporu açın](https://github.com/Metrohan/gxfp5130-linux/issues/new?template=compatibility_report.yml).
 
+## Desteklenen Donanım
+
+| Dizüstü | ACPI ID | Donanım Yazılımı | Durum |
+|---|---|---|---|
+| Huawei MateBook D16 2024 (MCLF-XX / M1010) | `GXFP5130:00` | `GF_GCC_EC_20067` | ✅ Doğrulandı |
+| Huawei MateBook MCLG-XX / M1010 | `GXFP5130:00` | `GF_GCC_EC_20055` | ✅ Doğrulandı (topluluk raporu) |
+| Huawei MateBook D (MDG-XX / M1010) | `GXFP5130:00` | `GF_GCC_EC_20055` | ✅ Doğrulandı (topluluk raporu) |
+| Huawei MateBook D14 (MDF-XX / M1010) | `GXFP5130:00` | `GF_GCC_EC_20055` | ✅ Doğrulandı (topluluk raporu) |
+| Huawei MateBook 13 2023 (KLVG-XX) | `GXFP5130:00` | `GF_GCC_EC_20067` | ✅ Doğrulandı (topluluk raporu) |
+| Huawei MateBook 14 2022 (KLVF-XX / M1010) | `GXFP5130:00` | `GF_GCC_EC_20040` | ⚠️ Kısmi (topluluk raporu) — aşağıdaki nota bakın |
+| GXFP5130:00 bulunan diğer MateBook modelleri | `GXFP5130:00` | bilinmiyor | ❓ Test edilmedi — lütfen bildirin |
+
+MateBook 14 2022'de (FW `GF_GCC_EC_20040`) bir kullanıcı doğrulamanın konuma
+duyarlı olduğunu bildirdi: tam-pad merkez basışlar eşleşiyor, ama kısmi
+kenar/uç basışlar eşleşmiyor. Kayıt da normalden fazla pas gerektirdi
+(~17). Sensörün küçük yakalama alanıyla ilişkili olabilir; bu durumu
+görürseniz tam-pad merkez basışlarla yeniden kayıt yapın.
+
+Sensörün mevcut olup olmadığını kontrol etmek için:
+
+```sh
+find /sys/bus/acpi/devices -name 'GXFP5130*'
+```
+
+**Çalıştığı raporlanan kurulumlar:** Arch Linux ve `7.2.9-arch1-1` ile
+MateBook D16 2024, Arch Linux ve `7.2.3-arch1-3` ile MateBook MCLG-XX,
+Omarchy ve `7.2.5-3-omarchy` ile MateBook D (MDG-XX). Kaynaklar ve kısmi
+sonuçlar için çekirdek notlarına bakın.
+
+[Raporlanan dağıtım ve çekirdek sürümleri](docs/kernel-compat.md) | [Arch gereksinimleri](#gereksinimler) | [Fedora ve SELinux](#fedora--selinux-enforcing) | [Modelini bildir](https://github.com/Metrohan/gxfp5130-linux/issues/new?template=compatibility_report.yml)
 
 ![Terminal kaydı: fprintd-enroll (16 aşama) ve verify-match dönen fprintd-verify](docs/demo.gif)
 
@@ -50,30 +80,6 @@ Bu paket sorunu uçtan uca çözüyor:
 - **Kullanıcı alanı araçları** — TLS-PSK yönetimi, ham görüntü yakalama, tanılar
 - **libfprint çatallı sürümü** — GXFP sürücüsü + SIGFM eşleştirme algoritması
 - **PAM entegrasyonu** — `sudo` ve giriş ekranı parmak izini kabul eder
-
-## Desteklenen Donanım
-
-| Dizüstü | ACPI ID | Donanım Yazılımı | Durum |
-|---|---|---|---|
-| Huawei MateBook D16 2024 (MCLF-XX / M1010) | `GXFP5130:00` | `GF_GCC_EC_20067` | ✅ Doğrulandı |
-| Huawei MateBook MCLG-XX / M1010 | `GXFP5130:00` | `GF_GCC_EC_20055` | ✅ Doğrulandı (topluluk raporu) |
-| Huawei MateBook D (MDG-XX / M1010) | `GXFP5130:00` | `GF_GCC_EC_20055` | ✅ Doğrulandı (topluluk raporu) |
-| Huawei MateBook D14 (MDF-XX / M1010) | `GXFP5130:00` | `GF_GCC_EC_20055` | ✅ Doğrulandı (topluluk raporu) |
-| Huawei MateBook 13 2023 (KLVG-XX) | `GXFP5130:00` | `GF_GCC_EC_20067` | ✅ Doğrulandı (topluluk raporu) |
-| Huawei MateBook 14 2022 (KLVF-XX / M1010) | `GXFP5130:00` | `GF_GCC_EC_20040` | ⚠️ Kısmi (topluluk raporu) — aşağıdaki nota bakın |
-| GXFP5130:00 bulunan diğer MateBook modelleri | `GXFP5130:00` | bilinmiyor | ❓ Test edilmedi — lütfen bildirin |
-
-MateBook 14 2022'de (FW `GF_GCC_EC_20040`) bir kullanıcı doğrulamanın konuma
-duyarlı olduğunu bildirdi: tam-pad merkez basışlar eşleşiyor, ama kısmi
-kenar/uç basışlar eşleşmiyor. Kayıt da normalden fazla pas gerektirdi
-(~17). Sensörün küçük yakalama alanıyla ilişkili olabilir; bu durumu
-görürseniz tam-pad merkez basışlarla yeniden kayıt yapın.
-
-Sensörün mevcut olup olmadığını kontrol etmek için:
-
-```sh
-find /sys/bus/acpi/devices -name 'GXFP5130*'
-```
 
 ## Gereksinimler
 
