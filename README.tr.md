@@ -289,12 +289,11 @@ açın — iki dakika sürer ve aynı donanıma sahip herkese yardımcı olur.
 ## İlgili projeler
 
 - [**KemalK/gxfp5130-fingerprint-fully-working-matebook-x-pro**](https://github.com/KemalK/gxfp5130-fingerprint-fully-working-matebook-x-pro):
-  Aynı sensör için Huawei MateBook X Pro 2024'te (VGHH-XX, FW `GF_GCC_EC_20068`)
-  ayrı bir yaklaşım. Eşleştirme SIGFM yerine, kullanıcının kendi Windows
-  kurulumundan alınan Goodix'in `AlgoChicago.dll` dosyasıyla Wine altında yapılır.
-  Bu repodan kod kullanmaz. Yazarının beyanına göre kod yapay zekâ modelleriyle
-  yazılmış, tek bir Fedora makinesinde denenmiş ve sürücü deneyimi olan biri
-  tarafından incelenmemiştir. Biz de incelemedik veya denemedik. Bkz.
+  Aynı sensör için topluluktan gelen alternatif bir yaklaşım (Huawei MateBook X
+  Pro 2024, VGHH-XX, FW `GF_GCC_EC_20068`). Eşleştirmeyi SIGFM yerine,
+  kullanıcının Windows kurulumundan alınan Goodix `AlgoChicago.dll` dosyasıyla
+  Wine altında yapar. Bu repodan bağımsızdır ve biz denemedik. Yazarı şimdilik
+  tek bir Fedora makinesinde doğrulandığını belirtiyor. Bkz.
   [tartışma #40](https://github.com/Metrohan/gxfp5130-linux/discussions/40).
 
 ## Lisans

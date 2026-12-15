@@ -286,12 +286,12 @@ If the driver works on a MateBook model not listed above, please open a
 ## Related projects
 
 - [**KemalK/gxfp5130-fingerprint-fully-working-matebook-x-pro**](https://github.com/KemalK/gxfp5130-fingerprint-fully-working-matebook-x-pro):
-  a separate approach for the same sensor on a Huawei MateBook X Pro 2024
-  (VGHH-XX, FW `GF_GCC_EC_20068`). Matching uses Goodix's own `AlgoChicago.dll`
-  from the user's Windows install, run under Wine, instead of SIGFM. It does
-  not use code from this repository. Per its author it was written by AI
-  models, tested on one Fedora machine, and has not been reviewed by anyone
-  with driver experience. We have not reviewed or tested it either. See
+  an alternative approach for the same sensor, shared by the community for
+  the Huawei MateBook X Pro 2024 (VGHH-XX, FW `GF_GCC_EC_20068`). Instead of
+  SIGFM, it runs Goodix's own `AlgoChicago.dll` (taken from the user's Windows
+  install) under Wine for matching. It is independent of this repository and
+  has not been tested by us. Its author notes it has been verified on a single
+  Fedora machine so far. See
   [discussion #40](https://github.com/Metrohan/gxfp5130-linux/discussions/40).
 
 ## Upstream provenance
