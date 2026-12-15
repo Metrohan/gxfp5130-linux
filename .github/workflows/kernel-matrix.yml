@@ -1,0 +1,93 @@
+name: Kernel Compatibility Matrix
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "kernel/**"
+      - ".github/workflows/kernel-matrix.yml"
+  pull_request:
+    paths:
+      - "kernel/**"
+      - ".github/workflows/kernel-matrix.yml"
+  schedule:
+    # Weekly Monday 06:00 UTC to catch upstream rolling/LTS kernel API breaks early.
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kernel-matrix-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  arch-kernels:
+    name: Arch (${{ matrix.headers }})
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    strategy:
+      fail-fast: false
+      matrix:
+        headers:
+          - linux-headers
+          - linux-lts-headers
+          - linux-zen-headers
+    steps:
+      - name: Install toolchain and kernel headers
+        run: pacman -Syu --noconfirm --needed base-devel git ${{ matrix.headers }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build kernel module
+        run: |
+          kdir=$(ls -d /usr/lib/modules/*/build | head -1)
+          echo "Building against: $kdir"
+          make -C kernel KERNELDIR="$kdir" modules
+          test -f kernel/gxfp.ko
+          modinfo kernel/gxfp.ko
+
+  debian-kernels:
+    name: Debian (${{ matrix.image }})
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          - debian:bookworm-slim
+          - debian:trixie-slim
+    steps:
+      - name: Install toolchain and kernel headers
+        run: |
+          apt-get update -qq
+          apt-get install -y --no-install-recommends build-essential bc kmod linux-headers-amd64
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build kernel module
+        run: |
+          kdir=$(ls -d /lib/modules/*/build | head -1)
+          echo "Building against: $kdir"
+          make -C kernel KERNELDIR="$kdir" modules
+          test -f kernel/gxfp.ko
+          modinfo kernel/gxfp.ko
+
+  fedora-kernels:
+    name: Fedora (${{ matrix.image }})
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          - fedora:41
+          - fedora:latest
+    steps:
+      - name: Install toolchain and kernel headers
+        run: dnf install -y gcc make kmod kernel-devel
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build kernel module
+        run: |
+          kdir=$(ls -d /usr/src/kernels/* | head -1)
+          echo "Building against: $kdir"
+          make -C kernel KERNELDIR="$kdir" modules
+          test -f kernel/gxfp.ko
+          modinfo kernel/gxfp.ko

@@ -6,6 +6,9 @@ entegrasyonu ve PAM kurulumu bir arada.
 
 **[English](README.md)** | Türkçe
 
+[![CI](https://github.com/Metrohan/gxfp5130-linux/actions/workflows/ci.yml/badge.svg)](https://github.com/Metrohan/gxfp5130-linux/actions/workflows/ci.yml)
+[![Kernel Matrix](https://github.com/Metrohan/gxfp5130-linux/actions/workflows/kernel-matrix.yml/badge.svg)](https://github.com/Metrohan/gxfp5130-linux/actions/workflows/kernel-matrix.yml)
+
 > Huawei MateBook D16 2024 (MCLF-XX) üzerinde çalışıyor.
 > Farklı bir modelde çalıştırdıysanız lütfen
 > [uyumluluk raporu açın](https://github.com/Metrohan/gxfp5130-linux/issues/new?template=compatibility_report.yml).
@@ -19,7 +22,7 @@ entegrasyonu ve PAM kurulumu bir arada.
 > libfprint SIGFM çatalı [**Void755**](https://github.com/Void755) tarafından
 > oluşturulmuştur. Bu repo o çalışmayı dağıtım için paketler (Arch paketi, PAM
 > entegrasyonu) — tam kaynak anlık görüntüleri için
-> aşağıdaki [Kaynak Kodun Kökeni](#kaynak-kodun-kökeni) bölümüne bakın.
+> aşağıdaki [Kaynak Kodun Kökeni ve Katkı Ayrımı](#kaynak-kodun-kökeni-ve-katkı-ayrımı) bölümüne bakın.
 
 ---
 
@@ -277,11 +280,15 @@ açın — iki dakika sürer ve aynı donanıma sahip herkese yardımcı olur.
 libfprint çatalı: [LGPL-2.1+](libfprint/COPYING)
 Kullanıcı alanı araçları: GPL-2.0-only
 
-## Kaynak Kodun Kökeni
+## Kaynak Kodun Kökeni ve Katkı Ayrımı
 
-- Çekirdek taşıması: [`Void755/gxfp_linux_driver`](https://github.com/Void755/gxfp_linux_driver), anlık görüntü `594c372`
-- Kullanıcı alanı kütüphanesi/araçları: [`Void755/gxfpmoc`](https://github.com/Void755/gxfpmoc), anlık görüntü `4b489a7`
-- libfprint çatalı: [`Void755/libfprint`](https://github.com/Void755/libfprint), anlık görüntü `1f7941e` + OpenCV 5 desteği
+Emek ve bakım sınırlarını net tutmak için:
+
+| Katman | Yazar / Kaynak | Kapsam |
+| --- | --- | --- |
+| **Çekirdek sürücü, protokol ve eşleştirici (upstream)** | [**Void755**](https://github.com/Void755) | Orijinal çekirdek taşıması ([`gxfp_linux_driver`](https://github.com/Void755/gxfp_linux_driver) @ `594c372`), kullanıcı alanı kütüphanesi/araçları ([`gxfpmoc`](https://github.com/Void755/gxfpmoc) @ `4b489a7`) ve [`libfprint`](https://github.com/Void755/libfprint) GXFP + SIGFM çatalı (`1f7941e`) |
+| **Entegrasyon, paketleme ve bakım (bu repo)** | [**Metrohan**](https://github.com/Metrohan) | Birleşik derleme/kurulum/doctor/verify/uninstall betikleri (`scripts/`), DKMS kurulumu, Arch `libfprint-gxfp` paketlemesi, `fprintd` `DeviceAllow` ve PAM entegrasyonu, OpenCV 5 desteği, LKML gönderimi/takibi, iki dilli dokümantasyon ve uyumluluk takibi |
+| **Düzeltmeler, politikalar ve donanım raporları** | **Topluluk katkıcıları** (bkz. [Katkıda Bulunanlar](#katkıda-bulunanlar)) | Güncel Arch/DKMS/Mbed TLS 3 ve SIGFM eşleştirme düzeltmeleri (`nawka12`), Fedora SELinux politikası (`TarekELz`), `GF_GCC_EC_20069` `WAIT_UP` düzeltmesi (`fstronin`) ve donanım raporları (`shern2`, `JonasKenke`, `choirib`) |
 
 `gxfpmoc` anlık görüntüsünde yerel değişiklik: `tools/requirements.txt` (`unseal_bb010002.py`'nin hiç
 import etmediği tek satırlık `cryptography` sabitlemesi) ve `PSK.md`'deki ilgili `pip install` satırı kaldırıldı.

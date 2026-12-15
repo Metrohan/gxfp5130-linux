@@ -2,13 +2,13 @@
 >
 > This project is actively maintained. Current priorities and planned work are documented below or in GitHub Issues.
 
-readm
-
 # Goodix GXFP5130 Linux Fingerprint Driver
 
 English | **[Türkçe](README.tr.md)**
 
 [![License: GPL-2.0](https://img.shields.io/badge/License-GPL--2.0-blue.svg)](LICENSE)
+[![CI](https://github.com/Metrohan/gxfp5130-linux/actions/workflows/ci.yml/badge.svg)](https://github.com/Metrohan/gxfp5130-linux/actions/workflows/ci.yml)
+[![Kernel Matrix](https://github.com/Metrohan/gxfp5130-linux/actions/workflows/kernel-matrix.yml/badge.svg)](https://github.com/Metrohan/gxfp5130-linux/actions/workflows/kernel-matrix.yml)
 
 Full Linux support for the **Goodix GXFP5130** fingerprint sensor found in
 Huawei MateBook laptops — kernel module, userspace tools, libfprint integration,
@@ -25,7 +25,7 @@ and PAM setup, all in one place.
 > **Credits:** The original kernel driver, `gxfpmoc` userspace library, and
 > the libfprint SIGFM fork were created by [**Void755**](https://github.com/Void755).
 > This repository packages that work for distribution (Arch package, PAM
-> integration) — see [Upstream provenance](#upstream-provenance)
+> integration) — see [Upstream provenance & attribution](#upstream-provenance--attribution)
 > for exact source snapshots.
 
 ---
@@ -270,11 +270,15 @@ If the driver works on a MateBook model not listed above, please open a
 - [**choirib**](https://github.com/choirib): MateBook D MDG-XX compatibility report
   ([#15](https://github.com/Metrohan/gxfp5130-linux/issues/15))
 
-## Upstream provenance
+## Upstream provenance & attribution
 
-- Kernel transport: [`Void755/gxfp_linux_driver`](https://github.com/Void755/gxfp_linux_driver), snapshot `594c372`
-- Userspace library/tools: [`Void755/gxfpmoc`](https://github.com/Void755/gxfpmoc), snapshot `4b489a7`
-- libfprint fork: [`Void755/libfprint`](https://github.com/Void755/libfprint), snapshot `1f7941e` + OpenCV 5 fallback
+To keep authorship and maintenance boundaries clear:
+
+| Layer | Author / Source | Scope |
+| --- | --- | --- |
+| **Core driver, protocol & matcher (upstream)** | [**Void755**](https://github.com/Void755) | Original kernel transport ([`gxfp_linux_driver`](https://github.com/Void755/gxfp_linux_driver) @ `594c372`), userspace library/tools ([`gxfpmoc`](https://github.com/Void755/gxfpmoc) @ `4b489a7`), and [`libfprint`](https://github.com/Void755/libfprint) GXFP + SIGFM fork (`1f7941e`) |
+| **Integration, packaging & maintenance (this repo)** | [**Metrohan**](https://github.com/Metrohan) | Unified build/install/doctor/verify/uninstall scripts (`scripts/`), DKMS setup, Arch `libfprint-gxfp` packaging, `fprintd` `DeviceAllow` & PAM integration, OpenCV 5 fallback, LKML submission/follow-up, bilingual docs & compatibility tracking |
+| **Fixes, policies & hardware reports** | **Community contributors** (see [Contributors](#contributors)) | Modern Arch/DKMS/Mbed TLS 3 & SIGFM matching fixes (`nawka12`), Fedora SELinux policy (`TarekELz`), `GF_GCC_EC_20069` `WAIT_UP` fix (`fstronin`), and hardware reports (`shern2`, `JonasKenke`, `choirib`) |
 
 Local change to the `gxfpmoc` snapshot: `tools/requirements.txt` (a lone `cryptography` pin that
 `unseal_bb010002.py` never imports) was removed, and the matching `pip install` line in `PSK.md`.
