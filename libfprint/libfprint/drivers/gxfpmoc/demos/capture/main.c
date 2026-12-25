@@ -255,8 +255,13 @@ int main(int argc, char **argv)
 	}
 
 	for (;;) {
+		int c;
+
 		fprintf(stderr, "Press Enter to capture.\n");
-		if (getchar() != '\n')
+		c = getchar();
+		if (c == EOF)
+			break;
+		if (c != '\n')
 			continue;
 		struct gxfp_decoded_image img;
 		fprintf(stderr, "FDT armed, waiting finger down...\n");
