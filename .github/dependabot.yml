@@ -7,3 +7,9 @@ updates:
       interval: weekly
     commit-message:
       prefix: "ci"
+    # CodeQL requires every github/codeql-action step in a workflow to run
+    # the same version, so update init and analyze in one PR.
+    groups:
+      codeql-action:
+        patterns:
+          - "github/codeql-action/*"
