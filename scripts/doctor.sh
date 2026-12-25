@@ -87,6 +87,8 @@ if test -f "$psk"; then
   mode=$(stat -c %a "$psk" 2>/dev/null || stat -f %Lp "$psk")
   if test "$size" -eq 32; then ok "PSK is exactly 32 bytes"; else fail "PSK must be 32 bytes (found $size)"; fi
   case "$mode" in 600|400) ok "PSK permissions are restricted ($mode)" ;; *) warn "PSK permissions should be 0600 or 0400 (found $mode)" ;; esac
+elif test -d "$(dirname "$psk")" && ! test -x "$(dirname "$psk")"; then
+  warn "cannot check PSK at $psk: $(dirname "$psk") is not accessible to this user (re-run doctor.sh with sudo)"
 else
   warn "PSK not installed at $psk"
 fi
