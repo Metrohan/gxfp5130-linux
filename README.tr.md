@@ -19,8 +19,15 @@ entegrasyonu ve PAM kurulumu bir arada.
 | Huawei MateBook D (MDG-XX / M1010) | `GXFP5130:00` | `GF_GCC_EC_20055` | ✅ Doğrulandı (topluluk raporu) |
 | Huawei MateBook D14 (MDF-XX / M1010) | `GXFP5130:00` | `GF_GCC_EC_20055` | ✅ Doğrulandı (topluluk raporu) |
 | Huawei MateBook 13 2023 (KLVG-XX) | `GXFP5130:00` | `GF_GCC_EC_20067` | ✅ Doğrulandı (topluluk raporu) |
+| Huawei MateBook 13 2023 (KLVG-XX) | `GXFP5130:00` | `GF_GCC_EC_20055` | ✅ Doğrulandı (topluluk raporu) — aşağıdaki nota bakın |
 | Huawei MateBook 14 2022 (KLVF-XX / M1010) | `GXFP5130:00` | `GF_GCC_EC_20040` | ⚠️ Kısmi (topluluk raporu) — aşağıdaki nota bakın |
 | GXFP5130:00 bulunan diğer MateBook modelleri | `GXFP5130:00` | bilinmiyor | ❓ Test edilmedi — lütfen bildirin |
+
+FW `GF_GCC_EC_20055` kullanan MateBook 13 2023'te raportör, Ubuntu 26.04 üzerinde
+güvenilmez kayıt ve doğrulama bildirdi. Şu anki kurulumu (Fedora 45, çekirdek
+7.4.0-458, Windows'tan içe aktarılan PSK) yeniden başlatmalarda ve soğuk açılışlarda
+güvenilir çalışıyor. Önceki kararsızlığın nedeni ayrıştırılmadı
+([#20](https://github.com/Metrohan/gxfp5130-linux/issues/20)).
 
 MateBook 14 2022'de (FW `GF_GCC_EC_20040`) bir kullanıcı doğrulamanın konuma
 duyarlı olduğunu bildirdi: tam-pad merkez basışlar eşleşiyor, ama kısmi

@@ -24,8 +24,15 @@ and PAM setup, all in one place.
 | Huawei MateBook D (MDG-XX / M1010)         | `GXFP5130:00` | `GF_GCC_EC_20055` | ✅ Verified (community report) |
 | Huawei MateBook D14 (MDF-XX / M1010)       | `GXFP5130:00` | `GF_GCC_EC_20055` | ✅ Verified (community report) |
 | Huawei MateBook 13 2023 (KLVG-XX)          | `GXFP5130:00` | `GF_GCC_EC_20067` | ✅ Verified (community report) |
+| Huawei MateBook 13 2023 (KLVG-XX)          | `GXFP5130:00` | `GF_GCC_EC_20055` | ✅ Verified (community report) — see note below |
 | Huawei MateBook 14 2022 (KLVF-XX / M1010)  | `GXFP5130:00` | `GF_GCC_EC_20040` | ⚠️ Partial (community report) — see note below |
 | Other MateBook models with`GXFP5130:00`  | `GXFP5130:00` | unknown             | ❓ Untested — please report |
+
+On the MateBook 13 2023 with FW `GF_GCC_EC_20055`, the reporter had unreliable
+enrollment and verification on Ubuntu 26.04. Their current setup, Fedora 45 (kernel
+7.4.0-458) with a PSK imported from Windows, works reliably across reboots and cold
+starts. The cause of the earlier instability was not isolated
+([#20](https://github.com/Metrohan/gxfp5130-linux/issues/20)).
 
 On the MateBook 14 2022 (FW `GF_GCC_EC_20040`), one reporter found verify to be
 placement-sensitive: centered full-pad presses match, but partial edge/tip
