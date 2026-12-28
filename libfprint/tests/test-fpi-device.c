@@ -2326,6 +2326,72 @@ test_driver_identify_suspend_while_idle (void)
 }
 
 static void
+test_driver_close_while_suspended (void)
+{
+  g_autoptr(FpAutoResetClass) dev_class = auto_reset_device_class ();
+  g_autoptr(FpAutoCloseDevice) device = NULL;
+  g_autoptr(GError) error = NULL;
+
+  device = g_object_new (FPI_TYPE_DEVICE_FAKE, NULL);
+  g_assert_true (fp_device_open_sync (device, NULL, &error));
+  g_assert_no_error (error);
+
+  g_assert_true (fp_device_suspend_sync (device, NULL, &error));
+  g_assert_no_error (error);
+
+  /* The client may go away while we are suspended. */
+  g_assert_true (fp_device_close_sync (device, NULL, &error));
+  g_assert_no_error (error);
+  g_assert_false (fp_device_is_open (device));
+
+  /* Opening is still refused until resume. */
+  g_assert_false (fp_device_open_sync (device, NULL, &error));
+  g_assert_error (error, FP_DEVICE_ERROR, FP_DEVICE_ERROR_BUSY);
+  g_clear_error (&error);
+
+  g_assert_true (fp_device_resume_sync (device, NULL, &error));
+  g_assert_no_error (error);
+  g_assert_true (fp_device_open_sync (device, NULL, &error));
+  g_assert_no_error (error);
+}
+
+static void
+test_driver_close_pending_on_resume_cb (GObject *source, GAsyncResult *res, gpointer user_data)
+{
+  g_autoptr(GError) error = NULL;
+
+  g_assert_true (fp_device_close_finish (FP_DEVICE (source), res, &error));
+  g_assert_no_error (error);
+  *(gboolean *) user_data = TRUE;
+}
+
+static void
+test_driver_close_pending_on_resume (void)
+{
+  g_autoptr(FpAutoResetClass) dev_class = auto_reset_device_class ();
+  g_autoptr(FpAutoCloseDevice) device = NULL;
+  g_autoptr(GError) error = NULL;
+  gboolean closed = FALSE;
+
+  device = g_object_new (FPI_TYPE_DEVICE_FAKE, NULL);
+  g_assert_true (fp_device_open_sync (device, NULL, &error));
+  g_assert_true (fp_device_suspend_sync (device, NULL, &error));
+  g_assert_no_error (error);
+
+  /* Resume arrives before the close has completed. */
+  fp_device_close (device, NULL, test_driver_close_pending_on_resume_cb, &closed);
+  g_assert_false (closed);
+  g_assert_true (fp_device_resume_sync (device, NULL, &error));
+  g_assert_no_error (error);
+
+  while (!closed)
+    g_main_context_iteration (NULL, TRUE);
+
+  g_assert_true (fp_device_open_sync (device, NULL, &error));
+  g_assert_no_error (error);
+}
+
+static void
 test_driver_identify_warmup_cooldown (void)
 {
   g_autoptr(FpAutoResetClass) dev_class = auto_reset_device_class ();
@@ -3461,6 +3527,8 @@ main (int argc, char *argv[])
   g_test_add_func ("/driver/identify/suspend_succeeds", test_driver_identify_suspend_succeeds);
   g_test_add_func ("/driver/identify/suspend_busy_error", test_driver_identify_suspend_busy_error);
   g_test_add_func ("/driver/identify/suspend_while_idle", test_driver_identify_suspend_while_idle);
+  g_test_add_func ("/driver/close_while_suspended", test_driver_close_while_suspended);
+  g_test_add_func ("/driver/close_pending_on_resume", test_driver_close_pending_on_resume);
 
   g_test_add_func ("/driver/identify/warmup_cooldown", test_driver_identify_warmup_cooldown);
 

@@ -946,7 +946,9 @@ fp_device_close (FpDevice           *device,
       return;
     }
 
-  if (priv->current_task || priv->is_suspended)
+  /* Closing is allowed while suspended: the user of the device may go away
+   * at that point and would otherwise leave it open forever. */
+  if (priv->current_task)
     {
       g_task_return_error (task,
                            fpi_device_error_new (FP_DEVICE_ERROR_BUSY));
@@ -1000,7 +1002,8 @@ fp_device_close_finish (FpDevice     *device,
  * code of #FP_DEVICE_ERROR_BUSY before the suspend async routine finishes.
  *
  * Any operation started while the device is suspended will fail with
- * #FP_DEVICE_ERROR_BUSY, this includes calls to open or close the device.
+ * #FP_DEVICE_ERROR_BUSY, this includes calls to open the device. Closing the
+ * device is still possible.
  */
 void
 fp_device_suspend (FpDevice           *device,
