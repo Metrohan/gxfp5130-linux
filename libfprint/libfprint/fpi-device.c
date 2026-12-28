@@ -1652,6 +1652,7 @@ fpi_device_resume (FpDevice *device)
   switch (priv->current_action)
     {
     case FPI_DEVICE_ACTION_NONE:
+    case FPI_DEVICE_ACTION_CLOSE: /* may be started while suspended */
       fpi_device_resume_complete (device, NULL);
       break;
 
@@ -1675,7 +1676,6 @@ fpi_device_resume (FpDevice *device)
     default:
     case FPI_DEVICE_ACTION_PROBE:
     case FPI_DEVICE_ACTION_OPEN:
-    case FPI_DEVICE_ACTION_CLOSE:
     case FPI_DEVICE_ACTION_DELETE:
     case FPI_DEVICE_ACTION_LIST:
     case FPI_DEVICE_ACTION_CLEAR_STORAGE:
